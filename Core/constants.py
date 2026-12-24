@@ -1,0 +1,1 @@
+CARD_VALUES = tuple(range(1, 31))

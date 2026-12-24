@@ -5,7 +5,7 @@ from Core.card import CardState, Card
 @pytest.fixture
 def card():
     """Create a hidden card."""
-    return Card('A')
+    return Card(2)
 
 
 @pytest.fixture
@@ -26,21 +26,42 @@ def matched_card(revealed_card):
     "attribute, expected",
     [
         ('state', CardState.HIDDEN),
-        ('value', 'A')
+        ('value', 2)
     ],
     ids=["Initial State", "Initial Value"]
 )
-def test_card(card, attribute, expected):
-    """Verify the initial attributes of a new card."""
+def test_valid_card(card, attribute, expected):
+    """Verify the initial attributes of a valid card."""
     result = getattr(card, attribute)
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "value, expected_error, expected_message",
+    [
+        (100, ValueError, "Value must be in the range of available values"),
+        (-20, ValueError, "Value must be in the range of available values"),
+        (True, TypeError, "Value must be an integer"),
+        (3.0, TypeError, "Value must be an integer")
+    ],
+    ids=[
+        "Large Positive Integer",
+        "Negative Integer",
+        "Boolean Value",
+        "Float Number"
+    ]
+)
+def test_invalid_card(value, expected_error, expected_message):
+    """Verify that invalid card values and types are rejected."""
+    with pytest.raises(expected_error, match=expected_message):
+        Card(value)
 
 
 @pytest.mark.parametrize(
     "attribute, value",
     [
         ('state', CardState.REVEALED),
-        ('value', 'B')
+        ('value', 6)
     ],
     ids=["Modifying State", "Modifying Value"]
 )
@@ -50,72 +71,93 @@ def test_changing_attribute_value(card, attribute, value):
         setattr(card, attribute, value)
 
 
+def test_valid_hide_card(revealed_card):
+    """Verify that a revealed card can be hidden."""
+    revealed_card.hide()
+    result = revealed_card.state
+    expected = CardState.HIDDEN
+
+    assert result == expected
+
+
 @pytest.mark.parametrize(
-    "fixture_card, final_state",
+    "fixture_card, expected_error, expected_message",
     [
-        ('card', CardState.HIDDEN),
-        ('revealed_card', CardState.HIDDEN),
-        ('matched_card', CardState.MATCHED)
+        ('card', ValueError, "This card is already hidden"),
+        ('matched_card', ValueError, "Can not hide matched card")
     ],
     ids=[
         "Hiding Hidden Card",
-        "Hiding Revealed Card",
         "Hiding Matched Card"
     ]
 )
-def test_hide_card(request, fixture_card, final_state):
-    """Test hiding a card from all possible states."""
+def test_invalid_hide_card(
+    request, fixture_card, expected_error, expected_message
+):
+    """Verify that invalid hide operations raise an exception."""
 
-    # Retrieve the fixture based on its parametrized name.
+    # Retrieve the prepared card using its fixture name.
     card = request.getfixturevalue(fixture_card)
 
-    card.hide()
-    result = card.state
+    with pytest.raises(expected_error, match=expected_message):
+        card.hide()
 
-    assert result == final_state
+
+def test_valid_reveal_card(card):
+    """Verify that a hidden card can be revealed."""
+    card.reveal()
+    result = card.state
+    expected = CardState.REVEALED
+
+    assert result == expected
 
 
 @pytest.mark.parametrize(
-    "fixture_card, final_state",
+    "fixture_card, expected_error, expected_message",
     [
-        ('card', CardState.REVEALED),
-        ('revealed_card', CardState.REVEALED),
-        ('matched_card', CardState.MATCHED)
+        ('revealed_card', ValueError, "This card is already revealed"),
+        ('matched_card', ValueError, "Can not reveal matched card")
     ],
     ids=[
-        "Revealing Hidden Card",
         "Revealing Revealed Card",
         "Revealing Matched Card"
     ]
 )
-def test_reveal_card(request, fixture_card, final_state):
-    """Test revealing a card from all possible states."""
+def test_invalid_reveal_card(
+    request, fixture_card, expected_error, expected_message
+):
+    """Verify that invalid reveal operations raise an exception."""
     card = request.getfixturevalue(fixture_card)
 
-    card.reveal()
-    result = card.state
+    with pytest.raises(expected_error, match=expected_message):
+        card.reveal()
 
-    assert result == final_state
+
+def test_valid_match_card(revealed_card):
+    """Verify that a revealed card can be marked as matched."""
+    revealed_card.matched()
+    result = revealed_card.state
+    expected = CardState.MATCHED
+
+    assert result == expected
 
 
 @pytest.mark.parametrize(
-    "fixture_card, final_state",
+    "fixture_card, expected_error, expected_message",
     [
-        ('card', CardState.HIDDEN),
-        ('revealed_card', CardState.MATCHED),
-        ('matched_card', CardState.MATCHED)
+        ('card', ValueError, "Can not match hidden card"),
+        ('matched_card', ValueError, "This card is already matched")
     ],
     ids=[
         "Matching Hidden Card",
-        "Matching Revealed Card",
         "Matching Matched Card"
     ]
 )
-def test_match_card(request, fixture_card, final_state):
-    """Test marking a card as matched from all possible states."""
+def test_invalid_match_card(
+    request, fixture_card, expected_error, expected_message
+):
+    """Verify that invalid match operations raise an exception."""
     card = request.getfixturevalue(fixture_card)
 
-    card.matched()
-    result = card.state
-
-    assert result == final_state
+    with pytest.raises(expected_error, match=expected_message):
+        card.matched()
