@@ -2,6 +2,7 @@ import time
 import os
 from Core.game import Game, Difficulty, Result
 from Core.card import CardState
+from Core.scoring import scoring
 
 
 def choosing_difficulty():
@@ -100,11 +101,12 @@ def game_logic(game, board):
             time.sleep(1)
 
         # Display the current game statistics.
+        score = scoring(game)
         print(f"Number of attempts: {game.attempts}")
         print(f"Elapsed time: {game.elapsed_time}")
         print(f"Matched pairs: {game.matched_pairs}")
         print(f"Remaining pairs: {game.remaining_pairs}")
-
+        print(f"Score: {score}")
 
 # Start a new terminal game.
 os.system('cls' if os.name == 'nt' else 'clear')
@@ -112,9 +114,11 @@ game = choosing_difficulty()
 board = game.board
 show_board(board)
 game_logic(game, board)
+score = scoring(game)
 
 # Display the final game results.
 os.system('cls' if os.name == 'nt' else 'clear')
 print("Game is finished")
 print(f"Number of attempts: {game.attempts}")
 print(f"Total time: {game.elapsed_time}")
+print(f"Score: {score}")
