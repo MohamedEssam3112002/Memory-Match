@@ -5,6 +5,7 @@ from Core.card import CardState
 from Core.scoring import scoring
 from Core.validate_name import is_valid_name
 from Core.persistence import retrieve_data, add_result, write_data
+from Core.leaderboard import leaderboard
 
 
 def register():
@@ -125,6 +126,34 @@ def game_logic(game, board):
         print(f"Score: {score}")
 
 
+def show_leaderboard(filtered_result, difficulty):
+    """Display ranked results for a difficulty level."""
+
+    # Display the leaderboard title and column headers.
+    print(f"\n{difficulty} Leaderboard")
+    print("-" * 68)
+
+    print(
+        f"{'Player Name':<30} "
+        f"{'Attempts':^10} "
+        f"{'Elapsed Time':^15} "
+        f"{'Score':>10}"
+    )
+
+    print("-" * 68)
+
+    # Display each result using fixed-width columns.
+    for result in filtered_result:
+        print(
+            f"{result['Player Name']:<30} "
+            f"{result['Attempts']:^10} "
+            f"{result['Elapsed Time']:^15.2f} "
+            f"{result['Score']:>10}"
+        )
+
+    print("-" * 68)
+
+
 # Load previously saved game results.
 os.system('cls' if os.name == 'nt' else 'clear')
 results = retrieve_data()
@@ -147,10 +176,13 @@ game_logic(game, board)
 
 # Calculate the final score and append the completed game's result.
 score = scoring(game)
-add_result(results, name, game.difficulty, game.attempts,
-           game.elapsed_time, score)
+add_result(
+    results, name, game.difficulty,
+    game.attempts, game.elapsed_time, score
+)
 
 time.sleep(1)
+
 # Display the final game results.
 os.system('cls' if os.name == 'nt' else 'clear')
 print("Game is finished")
@@ -158,6 +190,11 @@ print(f"Name: {name}")
 print(f"Number of attempts: {game.attempts}")
 print(f"Total time: {game.elapsed_time}")
 print(f"Score: {score}")
+
+# Display the leaderboard for the completed game's difficulty.
+difficulty = game.difficulty.name.title()
+filtered_result = leaderboard(results, difficulty)
+show_leaderboard(filtered_result, difficulty)
 
 # Save both previous and newly added game results.
 write_data(results)
