@@ -3,7 +3,22 @@ import os
 from Core.game import Game, Difficulty, Result
 from Core.card import CardState
 from Core.scoring import scoring
+from Core.validate_name import is_valid_name
 
+def register():
+    """Prompt the player until a valid name is entered."""
+    while True:
+        try:
+            name = input("Please enter your name: ")
+        except KeyboardInterrupt:
+            quit()
+
+        valid, name = is_valid_name(name)
+
+        if valid:
+            return name
+
+        print("Not a valid name.")
 
 def choosing_difficulty():
     """Prompt the player to select a valid difficulty."""
@@ -110,6 +125,16 @@ def game_logic(game, board):
 
 # Start a new terminal game.
 os.system('cls' if os.name == 'nt' else 'clear')
+
+print("Name rules:")
+print("- Between 2 and 30 characters.")
+print("- English letters and spaces only.")
+name = register()
+print(f"Welcome {name}")
+
+time.sleep(1)
+os.system('cls' if os.name == 'nt' else 'clear')
+
 game = choosing_difficulty()
 board = game.board
 show_board(board)
@@ -119,6 +144,7 @@ score = scoring(game)
 # Display the final game results.
 os.system('cls' if os.name == 'nt' else 'clear')
 print("Game is finished")
+print(f"Name: {name}")
 print(f"Number of attempts: {game.attempts}")
 print(f"Total time: {game.elapsed_time}")
 print(f"Score: {score}")
