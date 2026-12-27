@@ -4,6 +4,8 @@ from Core.game import Game, Difficulty, Result
 from Core.card import CardState
 from Core.scoring import scoring
 from Core.validate_name import is_valid_name
+from Core.persistence import retrieve_data, add_result, write_data
+
 
 def register():
     """Prompt the player until a valid name is entered."""
@@ -19,6 +21,7 @@ def register():
             return name
 
         print("Not a valid name.")
+
 
 def choosing_difficulty():
     """Prompt the player to select a valid difficulty."""
@@ -112,8 +115,6 @@ def game_logic(game, board):
             game.hide_mismatched_cards()
             os.system('cls' if os.name == 'nt' else 'clear')
             show_board(board)
-        else:
-            time.sleep(1)
 
         # Display the current game statistics.
         score = scoring(game)
@@ -123,9 +124,12 @@ def game_logic(game, board):
         print(f"Remaining pairs: {game.remaining_pairs}")
         print(f"Score: {score}")
 
-# Start a new terminal game.
-os.system('cls' if os.name == 'nt' else 'clear')
 
+# Load previously saved game results.
+os.system('cls' if os.name == 'nt' else 'clear')
+results = retrieve_data()
+
+# Register the player.
 print("Name rules:")
 print("- Between 2 and 30 characters.")
 print("- English letters and spaces only.")
@@ -135,12 +139,18 @@ print(f"Welcome {name}")
 time.sleep(1)
 os.system('cls' if os.name == 'nt' else 'clear')
 
+# Initialize and run a new game.
 game = choosing_difficulty()
 board = game.board
 show_board(board)
 game_logic(game, board)
-score = scoring(game)
 
+# Calculate the final score and append the completed game's result.
+score = scoring(game)
+add_result(results, name, game.difficulty, game.attempts,
+           game.elapsed_time, score)
+
+time.sleep(1)
 # Display the final game results.
 os.system('cls' if os.name == 'nt' else 'clear')
 print("Game is finished")
@@ -148,3 +158,6 @@ print(f"Name: {name}")
 print(f"Number of attempts: {game.attempts}")
 print(f"Total time: {game.elapsed_time}")
 print(f"Score: {score}")
+
+# Save both previous and newly added game results.
+write_data(results)
