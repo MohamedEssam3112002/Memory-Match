@@ -86,29 +86,46 @@ def register():
 
 
 def show_board(board):
-    """Display the current board in the terminal."""
-    for i in range(board.rows):
-        for j in range(board.cols):
-            card = board.get_card(i, j)
+    """Display the board with row and column indices."""
+    print("\n       MEMORY MATCH\n")
 
-            # Display a placeholder instead of a hidden card's value.
+    # Display column indices.
+    print("    ", end="")
+    for col in range(board.cols):
+        print(f"{col:^5}", end="")
+    print()
+
+    for row in range(board.rows):
+        # Display the row index.
+        print(f"{row:>2}  ", end="")
+
+        for col in range(board.cols):
+            card = board.get_card(row, col)
             value = '-' if card.state == CardState.HIDDEN else card.value
-            print(value, end='\t')
+
+            print(f"{value:^5}", end="")
 
         print()
 
 
 def game_logic(game, board):
-    """Handle player input and run the terminal game loop."""
+    """Handle card selections and in-game navigation."""
     while not game.is_finished:
-        choosen_card = input(
-            "\nEnter the row and column of card which you want to reveal: "
-        )
+        print("\nR -> Restart game")
+        print("E -> Return to main menu")
+
+        chosen_card = input(
+            "\nEnter row and column or choose an option: "
+        ).strip().lower()
+
+        # Allow restarting or leaving an unfinished game.
+        if chosen_card in ('r', 'e'):
+            return chosen_card
 
         try:
-            row, col = map(int, choosen_card.split())
+            row, col = map(int, chosen_card.split())
         except ValueError:
-            print("You should enter 2 integers.")
+            print("Please enter two integers or a valid option.")
             continue
 
         try:
@@ -117,14 +134,14 @@ def game_logic(game, board):
             print("Can not reveal this card.")
             continue
         except IndexError:
-            print("This position is out of index.")
+            print("This position is out of range.")
             continue
 
         # Refresh the board after a valid selection.
         clear_terminal()
         show_board(board)
 
-        # Keep mismatched cards visible for one second before hiding them.
+        # Keep mismatched cards visible for one second.
         if state == Result.MISMATCHED:
             time.sleep(1)
             game.hide_mismatched_cards()
@@ -133,13 +150,15 @@ def game_logic(game, board):
             show_board(board)
 
         # Display the current game statistics.
-        score = scoring(game)
-        print(f"\nNumber of attempts: {game.attempts}")
-        print(f"Elapsed time: {game.elapsed_time:.2f}")
-        print(f"Matched pairs: {game.matched_pairs}")
+        print("\n" + "-" * 32)
+        print(f"Attempts:        {game.attempts}")
+        print(f"Elapsed time:    {game.elapsed_time:.2f} s")
+        print(f"Matched pairs:   {game.matched_pairs}")
         print(f"Remaining pairs: {game.remaining_pairs}")
-        print(f"Score: {score}")
+        print(f"Score:           {scoring(game)}")
+        print("-" * 32)
 
+    return None
 
 def show_leaderboard(filtered_result, difficulty):
     """Display ranked results for a difficulty level."""
@@ -170,16 +189,27 @@ def show_leaderboard(filtered_result, difficulty):
 
 
 def start_game(name, difficulty, results):
-    """Initialize, run, and save a completed game."""
-    clear_terminal()
+    """Run a game and save its result only after completion."""
+    while True:
+        clear_terminal()
 
-    game = Game(difficulty)
-    board = game.board
+        game = Game(difficulty)
+        board = game.board
 
-    show_board(board)
-    game_logic(game, board)
+        show_board(board)
+        chosen_option = game_logic(game, board)
 
-    # Calculate the final score and append the completed result.
+        # Restart without saving the unfinished game.
+        if chosen_option == 'r':
+            continue
+
+        # Return to the main menu without saving.
+        if chosen_option == 'e':
+            return 'e'
+
+        # The game has been completed.
+        break
+
     score = scoring(game)
 
     add_result(
@@ -187,18 +217,24 @@ def start_game(name, difficulty, results):
         game.attempts, game.elapsed_time, score
     )
 
-    # Save the result immediately after completing the game.
+    # Save the completed result immediately.
     write_data(results)
 
-    # Display the final game statistics.
     clear_terminal()
 
-    print("Game is finished")
-    print(f"Name: {name}")
-    print(f"Number of attempts: {game.attempts}")
-    print(f"Total time: {game.elapsed_time:.2f}")
-    print(f"Score: {score}")
+    print("=" * 36)
+    print("        CONGRATULATIONS!")
+    print("=" * 36)
 
+    print(f"Player:     {name}")
+    print(f"Difficulty: {difficulty.name.title()}")
+    print(f"Attempts:   {game.attempts}")
+    print(f"Total time: {game.elapsed_time:.2f} s")
+    print(f"Score:      {score}")
+
+    print("=" * 36)
+
+    return None
 
 def run_menu(results):
     """Handle navigation between games and menus."""
@@ -209,32 +245,37 @@ def run_menu(results):
         match choice:
             case 0:
                 clear_terminal()
-
                 name = register()
 
                 clear_terminal()
-                print(f"Welcome {name}")
+                print(f"Welcome {name}!")
 
                 difficulty = choosing_difficulty()
-                start_game(name, difficulty, results)
 
                 while True:
+                    chosen_option = start_game(
+                        name, difficulty, results
+                    )
+
+                    # Return to the main menu from an active game.
+                    if chosen_option == 'e':
+                        break
+
                     next_choice = choosing_next_choice()
 
                     match next_choice:
                         case 0:
-                            # Restart with the same player and difficulty.
-                            start_game(name, difficulty, results)
+                            # Play again with the same difficulty.
+                            continue
 
                         case 1:
                             # Return to the main menu.
                             break
 
                         case 2:
-                            # Start a game with a new difficulty.
+                            # Select a different difficulty.
                             clear_terminal()
                             difficulty = choosing_difficulty()
-                            start_game(name, difficulty, results)
 
                         case 3:
                             return
@@ -248,9 +289,10 @@ def run_menu(results):
                 clear_terminal()
                 show_leaderboard(filtered_result, difficulty)
 
-                # Wait until the player returns to the main menu.
                 while True:
-                    back = input("\nEnter q to return to the main menu: ")
+                    back = input(
+                        "\nEnter Q to return to the main menu: "
+                    )
 
                     if back.strip().lower() == 'q':
                         break
