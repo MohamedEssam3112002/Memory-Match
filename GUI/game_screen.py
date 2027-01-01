@@ -118,7 +118,7 @@ class GameFrame(tk.Frame):
         # Keep references to images to prevent garbage collection.
         self.card_images = {}
         self._load_images()
-        self.hidden_image = tk.PhotoImage(file="assets/cards/hidden.png")
+        self.hidden_image = tk.PhotoImage(file="assets/football/hidden.png")
 
     def load_game(self, name, game):
         """Load a new game and rebuild the board."""
