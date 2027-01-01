@@ -14,6 +14,7 @@ from .game_screen import GameFrame
 from .game_over import GameOverFrame
 from .leaderboard_difficulty import LeaderboardDifficultyFrame
 from .leaderboard import LeaderboardFrame
+from .sound import stop_sound
 
 
 class MemoryMatchApp:
@@ -58,6 +59,11 @@ class MemoryMatchApp:
 
     def show_frame(self, name):
         """Display the requested application screen."""
+
+        # Preserve the victory sound on the game completion screen.
+        if name != "GameOver":
+            stop_sound()
+
         self.frames[name].tkraise()
 
     def confirm_exit(self):
@@ -70,6 +76,7 @@ class MemoryMatchApp:
 
         if answer:
             write_data(self.results)
+            stop_sound()
             self.root.destroy()
 
     def start_game(self, name, difficulty):

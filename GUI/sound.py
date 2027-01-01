@@ -26,3 +26,8 @@ def play_sound(event):
     except RuntimeError:
         # Allow the game to continue if audio playback fails.
         print(f"Warning: Could not play sound '{sound}'.")
+
+
+def stop_sound():
+    """Stop the currently playing sound."""
+    winsound.PlaySound(None, 0)
