@@ -45,6 +45,7 @@ class Game:
         self.__matched_cards = 0
         self.__is_finished = False
         self.__difficulty = difficulty
+        self.__clicks = {}
 
     @property
     def attempts(self):
@@ -88,6 +89,11 @@ class Game:
             return self.__end_time - self.__start_time
 
         return time.monotonic() - self.__start_time
+    
+    @property
+    def repeated_clicks(self):
+        """Return the number of repeated card selections in mismatched pairs."""
+        return sum(count - 1 for count in self.__clicks.values())
 
     def select_card(self, row, col):
         """Process a card selection and return its result."""
@@ -139,7 +145,9 @@ class Game:
                 self.__end_time = time.monotonic()
 
             return Result.MATCHED
-
+        
+        self.__clicks[card1] = self.__clicks.get(card1, 0) + 1
+        self.__clicks[card2] = self.__clicks.get(card2, 0) + 1
         # Keep mismatched cards visible until the interface hides them.
         return Result.MISMATCHED
 

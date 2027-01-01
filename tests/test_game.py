@@ -62,7 +62,8 @@ def test_invalid_game():
         ('matched_pairs', 0),
         ('remaining_pairs', 6),
         ('is_finished', False),
-        ('difficulty', Difficulty.EASY)
+        ('difficulty', Difficulty.EASY),
+        ('repeated_clicks', 0)
     ],
     ids=[
         'Easy Game Attempts',
@@ -70,7 +71,8 @@ def test_invalid_game():
         'Easy Game Matched Pairs',
         'Easy Game Remaining Pairs',
         'Easy Game Is Finished',
-        'Easy Game Difficulty'
+        'Easy Game Difficulty',
+        'Easy Game Repeated Clicks'
     ]
 )
 def test_easy_game_initial_attributes(easy_game, attribute, value):
@@ -87,7 +89,8 @@ def test_easy_game_initial_attributes(easy_game, attribute, value):
         ('matched_pairs', 0),
         ('remaining_pairs', 8),
         ('is_finished', False),
-        ('difficulty', Difficulty.MEDIUM)
+        ('difficulty', Difficulty.MEDIUM),
+        ('repeated_clicks', 0)
     ],
     ids=[
         'Medium Game Attempts',
@@ -95,7 +98,8 @@ def test_easy_game_initial_attributes(easy_game, attribute, value):
         'Medium Game Matched Pairs',
         'Medium Game Remaining Pairs',
         'Medium Game Is Finished',
-        'Medium Game Difficulty'
+        'Medium Game Difficulty',
+        'Medium Game Repeated Clicks'
     ]
 )
 def test_medium_game_initial_attributes(medium_game, attribute, value):
@@ -112,7 +116,8 @@ def test_medium_game_initial_attributes(medium_game, attribute, value):
         ('matched_pairs', 0),
         ('remaining_pairs', 12),
         ('is_finished', False),
-        ('difficulty', Difficulty.HARD)
+        ('difficulty', Difficulty.HARD),
+        ('repeated_clicks', 0)
     ],
     ids=[
         'Hard Game Attempts',
@@ -120,7 +125,8 @@ def test_medium_game_initial_attributes(medium_game, attribute, value):
         'Hard Game Matched Pairs',
         'Hard Game Remaining Pairs',
         'Hard Game Is Finished',
-        'Hard Game Difficulty'
+        'Hard Game Difficulty',
+        'Medium Game Repeated Clicks'
     ]
 )
 def test_hard_game_initial_attributes(hard_game, attribute, value):
@@ -161,7 +167,8 @@ def test_board(request, game, row, col):
         ('is_finished', False),
         ('difficulty', Difficulty.EASY),
         ('board', Board(2, 4)),
-        ('remaining_pairs', 2)
+        ('remaining_pairs', 2),
+        ('repeated_clicks', 5)
     ],
     ids=[
         'Changing Game Attempts',
@@ -170,7 +177,8 @@ def test_board(request, game, row, col):
         'Changing Game Is Finished',
         'Changing Game Difficulty',
         'Changing Board Dimensions',
-        'Changing Remaining Pairs'
+        'Changing Remaining Pairs',
+        'Changing Repeated Clicks'
     ]
 )
 def test_changing_attributes(easy_game, attribute, value):
@@ -324,3 +332,77 @@ def test_finished_game(simple_game):
     # Further selections are ignored after completion.
     final_result = simple_game.select_card(0, 0)
     assert final_result is None
+
+def test_repeated_clicks(simple_game):
+    """Verify repeated selections across mismatched attempts."""
+
+    # Two previously unseen cards.
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+
+    assert simple_game.repeated_clicks == 0
+    simple_game.hide_mismatched_cards()
+
+    # One previously revealed card and one new card.
+    simple_game.select_card(0, 0)
+    simple_game.select_card(1, 0)
+
+    assert simple_game.repeated_clicks == 1
+    simple_game.hide_mismatched_cards()
+
+    # Two previously revealed cards.
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+
+    assert simple_game.repeated_clicks == 3
+    simple_game.hide_mismatched_cards()
+
+def test_tracking_individual_cards(simple_game):
+    """Verify that cards with equal values are tracked independently."""
+
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+    simple_game.hide_mismatched_cards()
+
+    # Select different cards with the same values.
+    simple_game.select_card(0, 1)
+    simple_game.select_card(0, 3)
+
+    assert simple_game.repeated_clicks == 0
+
+def test_match_does_not_increase_repeated_clicks(simple_game):
+    """Verify that successful matches do not increase repeated clicks."""
+
+    # Reveal both pairs through mismatched attempts.
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+    simple_game.hide_mismatched_cards()
+
+    simple_game.select_card(0, 1)
+    simple_game.select_card(0, 3)
+    simple_game.hide_mismatched_cards()
+
+    # Repeat a previous mismatch.
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+    simple_game.hide_mismatched_cards()
+
+    assert simple_game.repeated_clicks == 2
+
+    # Match two previously revealed cards.
+    simple_game.select_card(0, 0)
+    result = simple_game.select_card(0, 1)
+
+    assert result == Result.MATCHED
+    assert simple_game.repeated_clicks == 2
+
+def test_incomplete_attempt_repeated_clicks(simple_game):
+    """Verify that incomplete attempts do not increase repeated clicks."""
+
+    simple_game.select_card(0, 0)
+    simple_game.select_card(0, 2)
+    simple_game.hide_mismatched_cards()
+
+    simple_game.select_card(0, 0)
+
+    assert simple_game.repeated_clicks == 0

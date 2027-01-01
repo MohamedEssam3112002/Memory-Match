@@ -7,19 +7,27 @@ POINTS_PER_PAIR = {
     Difficulty.HARD: 200
 }
 
+WRONG_ATTEMPT_PENALTY = 5
+REPEATED_CLICK_PENALTY = 10
+
 
 def scoring(game):
-    """Calculate the score based on difficulty, attempts, and time."""
+    """Calculate the score based on matches, mistakes, and elapsed time."""
     difficulty = game.difficulty
     attempts = game.attempts
     elapsed_time = game.elapsed_time
     matched_pairs = game.matched_pairs
+    repeated_clicks = game.repeated_clicks
 
-    # Each matched pair represents one successful attempt.
     wrong_attempts = attempts - matched_pairs
 
     rewards = matched_pairs * POINTS_PER_PAIR[difficulty]
-    penalties = wrong_attempts * 20 + int(elapsed_time)
 
-    # Prevent the score from becoming negative.
+    # Penalize mismatches and repeated selections while encouraging exploration.
+    penalties = (
+        wrong_attempts * WRONG_ATTEMPT_PENALTY
+        + repeated_clicks * REPEATED_CLICK_PENALTY
+        + int(elapsed_time)
+    )
+
     return max(0, rewards - penalties)
